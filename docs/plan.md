@@ -11,6 +11,19 @@ Hard external constraints (from the course instructions):
 Six checks between now and the presentation:
 **10/25 · 11/01 · 11/08 · 11/15 · 11/22 · 11/29**, then presentation **12/01**.
 
+**Deadlines confirmed by the course forum on 14 Nov 2026:**
+
+| Deliverable | Date |
+|---|---|
+| Presentation | **12/01** |
+| Final report (PDF) | **12/15** |
+
+The two are graded separately, each out of 100. Because the presentation comes
+first and is only five minutes long (see `presentation/outline.md`), slide work
+starts in week 5, not week 6. Repository checks are policed "from the first week
+until the final deadline", so commits continue weekly through 12/15 even though
+the tabulated checkpoints stop at 11/29.
+
 ---
 
 ## Week 1 — 10/22 → 10/25 (first check)
@@ -67,28 +80,39 @@ container, the build system and a first raw CSV.
 
 ## Week 5 — 11/16 → 11/22
 
-**Goal:** the extension is finished and interpreted against the paper's claim.
+**Goal:** the extension is finished and interpreted against the paper's claim;
+the presentation exists as a skeleton.
 
-- Run the one-factor extension, ≥5 repetitions, same session and machine.
+- Run the one-factor extension — **optimisation level** (`-O0/-O1/-O2/-O3`), the
+  one dimension the paper never varies. `make extension-opt`. Owner: **Zhang Qixun**.
 - Add the result to `docs/deviations.md` if it reveals a setting that mattered.
-- Draft the report sections *Reproduction Setup*, *Results*, *Analysis of
-  Discrepancies*.
+- Presentation skeleton, 8 pages, 75 s per speaker (`presentation/outline.md`).
+- Draft the report sections *Reproduction Setup* and *Results*. Owner: **Pan Haodong**.
 
 ## Week 6 — 11/23 → 11/29
 
-**Goal:** submission-ready.
+**Goal:** presentation rehearsed and the report half written.
 
-- Finish the report: introduction and claims, extension, conclusion, references.
-- Add the **contribution statement** and the **AI usage statement** (both are
-  explicitly required by the writing-quality criterion).
-- Verify reproducibility claim: clone into a fresh directory, follow the README
-  literally, confirm `make all` works without editing paths.
-- Tag `v1.0`, check `git log` for four distinct authors, confirm no file over
-  50 MB (`git ls-files -z | xargs -0 du -h | sort -h | tail`).
+- Rehearse the talk against a timer until it lands under 5:00; prepare backup
+  pages for the Q&A.
+- Finish *Analysis of Discrepancies* and *Extension* in the report; add the
+  **contribution statement** and the **AI usage statement** (both explicitly
+  required by the writing-quality criterion).
+- Verify the reproducibility claim: clone into a fresh directory, follow the
+  README literally, confirm `make all` works without editing paths.
+
+## 11/30 → 12/15 — after the presentation
+
+The presentation is graded on 12/01 but the report is not due until 12/15, so
+the two weeks after the talk are report-only: finish the remaining sections,
+cross-check every quoted number against `results/`, tag `v1.0`, and keep a
+weekly commit going until submission.
 
 ## 12/01 — presentation
 
-Separate instruction document; not covered here.
+Five minutes plus two minutes of Q&A, English, page numbers required, every
+member must speak. Structure and assessment criteria: the course
+*Presentation Instruction*; the slide-by-slide plan is `presentation/outline.md`.
 
 ---
 
