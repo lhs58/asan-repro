@@ -28,6 +28,26 @@ belongs here, and an empty "reason" column loses marks.**
 | D19 | Replication across sessions | Each SPEC run is a single timed execution | n = 18 per point over **four separate sessions** (3 + 5 + 5 + 5 runs), warm-up discarded in each, plus a within/between-session variance report | The rubric asks for mean ± sd over at least three runs; a single session cannot show whether the numbers would survive a reboot or a different evening. `make variance` reports both spreads: between-session sd is smaller than within-session noise for every workload (0.7 % vs 2.8 % on b1, 1.1 % vs 4.4 % on b3), so pooling is safe and no drift is detectable. The exception is b2_pointer (15.4 % within, 27.4 % full spread), whose ratio is the least precise number in the report. Evidence in `results/variance.md`. |
 | D20 | Optimisation level (extension) | All measurements at `clang -O2`; no other level reported | Baseline and ASan each built at -O0, -O1, -O2 and -O3 (`make extension-opt`), 5 workloads × 4 levels × 2 builds × 5 runs = 200 measurements after one warm-up per point, `setarch -R`, `ASAN_OPTIONS=malloc_context_size=0:quarantine_size_mb=0:detect_leaks=0` (no `max_redzone`, clamped anyway, D18). **Ran in one session on 2026-11-22 on a different machine from the four main sessions:** same CPU model (i9-14900HX, 32 logical CPUs), fresh WSL2 Ubuntu 22.04.5, kernel `6.18.58.1-microsoft-standard-WSL2`, clang 14.0.0-1ubuntu1.1, hostname `localhost` | The paper never says whether its 73 % depends on the optimisation level, and D16 needed a test. Ratios are compared only within the sweep; absolute times are not compared with `results/summary.md`. **Result:** mean slowdown excluding b1 is 1.39× (-O0), 1.54× (-O1), 1.69× (-O2), 1.78× (-O3), so the relative cost of ASan **grows with optimisation** and the paper's figure is specific to -O2. `b4_float` drops from 2.77× (-O2) to 1.81× (-O0), but is already 2.54× at -O1, where clang-14 runs no loop vectoriser; clang's `-Rpass=loop-vectorize` report also shows its hot inner loop (line 36) is **not vectorised in either build at -O2** (only the initialisation loop is, in both). So **D16's de-vectorisation explanation is not supported**: the -O0 drop is the slower baseline diluting the cost (2.392 s vs 0.644 s). Checksums identical across all 40 build/level combinations. Evidence in `results/ext/opt-summary.md` and Fig. 3 (`results/figures/optlevel.*`). |
 
+## Evidence notes
+
+### D13 — the shadow reservation is not a modern artefact
+
+The measured `VmPeak` of an instrumentation-enabled process in this environment is 20,971,558 MB,
+composed of **14 TB of read-write shadow mappings plus 6 TB of `PROT_NONE` guard mappings**
+(74 mappings, summed from `/proc/self/maps`; the sum equals `VmSize` exactly, while `VmHWM` is
+4 MB). The value is already present at the first line of `main` and does not change after
+allocation, so it is a start-up reservation, not data.
+
+The assumption that this is new is wrong. In `compiler-rt` at branch `release_32`
+(`lib/asan/asan_rtl.cc`), `ReserveShadowMemoryRange()` calls `MmapFixedNoReserve()` for
+`[kLowShadowBeg, kLowShadowEnd]` and `[kHighShadowBeg, kHighShadowEnd]`, then `Mprotect()`s the
+shadow gap — the same eager reservation over 1/8 of the address space. A 2012 process should
+therefore also have shown a terabyte-scale `VmPeak`, yet Table 1 of the paper reports 670–2168 MB.
+
+We cannot resolve this without the original toolchain and kernel. Recorded as an unresolved
+inconsistency, not as an error in the paper: the published ratio (3.37×) remains consistent with
+per-object redzone cost, it is the absolute `VmPeak` field that we cannot reconstruct.
+
 ## Standing rules
 
 - Every deviation gets a row **when it happens**, not when the report is written.

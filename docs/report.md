@@ -179,11 +179,20 @@ orientation only.*
 | **Mean** | | | **2.25×** | ≈ 20 TB |
 
 **Verdict: C2 cannot be tested as stated, only re-measured under a different definition.** The
-paper's 3.37× is a `VmPeak` number from 2012, when the shadow mapping was smaller and mostly
-untouched. Run the same query today and every single instrumented process reports a `VmPeak` near
-20 TB, because the 1/8 reservation is counted whether or not it is faulted in. Comparing 2.25× to
-3.37× is therefore a category error, and we flag it as such rather than quietly choosing whichever
-metric looks closer. Peak RSS, the metric that actually constrains a user, grows 1.50×–3.38×
+paper's 3.37× is a `VmPeak` number. Run the same query today and every instrumented process reports
+a `VmPeak` near 20 TB, because the 1/8 reservation counts whether or not it is faulted in. Comparing
+2.25× to 3.37× is therefore a category error, and we flag it as such rather than quietly choosing
+whichever metric looks closer.
+
+The obvious guess — that the 2012 shadow mapping was smaller, so the reservation did not dominate —
+does not survive a look at the source. In `compiler-rt` at branch `release_32`
+(`lib/asan/asan_rtl.cc`, the generation contemporaneous with the paper),
+`ReserveShadowMemoryRange()` calls `MmapFixedNoReserve()` on the low and high shadow ranges at
+start-up and then `Mprotect()`s the gap. That is the same eager, address-space-wide reservation
+clang-14 performs today, so a 2012 process should also have reported a terabyte-scale `VmPeak`.
+Why the paper reports 670–2168 MB we cannot determine without their toolchain and kernel; we record
+it as an unresolved inconsistency rather than as an error in the paper, since the published *ratio*
+is still consistent with per-object redzone cost. Peak RSS, the metric that actually constrains a user, grows 1.50×–3.38×
 depending on allocator pressure, averaging 2.25×. The per-benchmark shape — allocator-heavy
 workloads paying most — is consistent with the paper's explanation, since each live object pays two
 redzones.
