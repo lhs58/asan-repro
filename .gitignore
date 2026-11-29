@@ -28,3 +28,6 @@ core.*
 
 # NOTE: results/raw/*.csv is intentionally NOT ignored.
 # Those CSVs are the evidence trail behind every reported number.
+
+# generated preview, the real one is embedded in the pptx
+presentation/thumbnail.jpg
