@@ -28,16 +28,31 @@ that the headline 73 % is tied to `-O2`: the same benchmark set costs 1.39× at 
 
 ---
 
-## 1. The claims under test
+## 1. Introduction
+
+### 1.1 The problem the paper addresses
+
+C and C++ still put the burden of memory safety on the programmer. A buffer overflow, or a write
+through a pointer whose object has already been freed, corrupts memory silently and surfaces far
+from its cause, which makes it expensive to find by testing alone. Tools that catch such bugs on
+every access exist, but the classical options are slow: binary-translation checkers cost ten to
+twenty times the runtime, so they are used sparingly rather than in continuous testing.
+AddressSanitizer (USENIX ATC 2012) is the paper that made the compile-time approach practical,
+and the question a practitioner asks about it is the one we took up: how much does it actually
+cost, thirteen years later, on a current compiler and CPU?
+
+### 1.2 The claims we test
 
 The paper makes three quantitative claims that a replication can attack directly, plus a set of
 qualitative ones. We take the three quantitative claims as our primary targets:
 
+**Table 1 — The three quantitative claims, and where the paper states them.**
+
 | | Claim | Paper value | Where |
 |---|---|---|---|
-| **C1** | Average runtime slowdown with full instrumentation | **73 %** (1.73×) | Fig. 2, §4 |
-| **C2** | Average memory overhead | **3.37×** | Table 1 |
-| **C3** | Slowdown with write-only instrumentation (reads not checked) | **26 %** (1.26×) | §4 |
+| **C1** | Average runtime slowdown with full instrumentation | **73 %** (1.73×) | paper Fig. 2, §4 |
+| **C2** | Average memory overhead | **3.37×** | paper Table 1 |
+| **C3** | Slowdown with write-only instrumentation (reads not checked) | **26 %** (1.26×) | paper §4 |
 
 The paper's central mechanistic argument is that ASan is fast because a shadow byte per eight
 application bytes makes an address check one shift, one add, and one load; because redzones around
@@ -45,6 +60,13 @@ heap objects turn an overflow into an access to poisoned shadow; and because the
 expensive work (stack unwinding at `malloc`, quarantine) that earlier tools paid for every
 allocation. C3 is the sharpest test of that story, because disabling read checks removes more than
 half of all instrumentation sites.
+
+### 1.3 Scope
+
+We reproduce the three quantitative claims at **reduced scale**: five C workloads of our own
+instead of the eighteen SPEC CPU2006 benchmarks, one Linux host instead of the authors'
+workstation, and clang-14 instead of LLVM 3.1. The course brief permits reduced scale provided it
+is declared, and every reduction is listed with its reason in `docs/deviations.md`.
 
 We deliberately do **not** test four other things the paper claims, because they are not measurable
 with our resources: whether the tool finds the 300-odd Chromium bugs reported in §4.2; whether it
@@ -71,6 +93,8 @@ SPEC CPU2006 is licensed and was not available to us. We replaced it with five C
 isolate one access pattern the paper identifies as expensive or cheap (deviation D2), keeping the
 CSV measurement path identical:
 
+**Table 2 — The five workloads and the CPU2006 benchmark each stands in for.**
+
 | Benchmark | Pattern | Paper analogue |
 |---|---|---|
 | `b1_allocs` | `malloc`/`free` churn over a 4 000-object live set, sizes 16–160 B | 400.perlbench, 483.xalancbmk |
@@ -85,6 +109,8 @@ part that makes the experiment trustworthy: it proves the instrumented binary co
 answer as the baseline, so a slowdown cannot be explained by the two binaries doing different work.
 
 ### 2.3 Three build modes
+
+**Table 3 — The three builds differ only in compiler flags.**
 
 | Mode | Flags | Role |
 |---|---|---|
@@ -132,10 +158,14 @@ laptop was doing (D19).
 
 ### 3.1 C1 — runtime overhead
 
+Figure 1 and Table 4 give the runtime comparison.
+
 ![Runtime overhead per benchmark](../results/figures/slowdown.svg)
 
-*Fig. 1 — mean slowdown per workload, whiskers are the propagated standard deviation; dashed lines
+*Figure 1 — mean slowdown per workload, whiskers are the propagated standard deviation; dashed lines
 are the paper's 1.73× and 1.26×.*
+
+**Table 4 — Paper versus ours: runtime overhead, mean ± sd over 18 runs per point.**
 
 | Benchmark | Baseline (s) | ASan (s) | Slowdown | Write-only (s) | Slowdown |
 |---|---|---|---|---|---|
@@ -164,10 +194,14 @@ artefact of a broken build.
 
 ### 3.2 C2 — memory overhead
 
+Figure 2 and Table 5 give the memory comparison; the metric needs explaining first.
+
 ![Peak memory increase per benchmark](../results/figures/memory.svg)
 
-*Fig. 2 — peak-RSS increase; the dashed 3.37× line is the paper's VmPeak figure, drawn for
+*Figure 2 — peak-RSS increase; the dashed 3.37× line is the paper's VmPeak figure, drawn for
 orientation only.*
+
+**Table 5 — Paper versus ours: peak resident memory, and the `VmPeak` reading we cannot use.**
 
 | Benchmark | Baseline RSS | ASan RSS | Increase | ASan `VmPeak` |
 |---|---|---|---|---|
@@ -223,6 +257,8 @@ this faster" could mean "ASan stopped checking".
 
 Pooling four sessions is only legitimate if sessions agree with each other. [`variance.md`](../results/variance.md)
 compares within-session and between-session spread:
+
+**Table 6 — Within-session and between-session spread, relative to the mean.**
 
 | Benchmark | within-session sd | between-session sd |
 |---|---|---|
@@ -300,6 +336,8 @@ from it.
 
 ## 5. Extension: the 73 % is an `-O2` number
 
+Figure 3 and Table 7 summarise one factor varied across four settings.
+
 **Question.** The paper reports one figure without stating how it varies with optimisation level.
 Everyone who quotes "73 %" implicitly treats it as a property of the tool. Is it?
 
@@ -310,7 +348,9 @@ are not comparable to §3 (one-factor-at-a-time; different host disclosed).
 
 ![Overhead versus optimisation level](../results/figures/optlevel.svg)
 
-*Fig. 3 — mean slowdown versus optimisation level, `b2`–`b5`.*
+*Figure 3 — mean slowdown versus optimisation level, `b2`–`b5`.*
+
+**Table 7 — Slowdown by optimisation level, one factor changed at a time.**
 
 | `-O` | Mean `b2`–`b5` | Mean all five | `b4_float` |
 |---|---|---|---|
