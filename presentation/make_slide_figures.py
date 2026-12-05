@@ -71,6 +71,10 @@ def optlevel(m: dict[tuple[str, str, str], float]) -> Path:
     benches = ["b2_pointer", "b3_int", "b4_float", "b5_string"]
     ratios = {(b, lv): m[(b, lv, "asan")] / m[(b, lv, "base")]
               for b in benches for lv in LEVELS}
+    # 第五组：四个负载按级别的平均，这样底部那行数字在图上也有对应的柱子
+    for lv in LEVELS:
+        ratios[("mean", lv)] = sum(ratios[(b, lv)] for b in benches) / len(benches)
+    groups = benches + ["mean"]
 
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
@@ -82,19 +86,22 @@ def optlevel(m: dict[tuple[str, str, str], float]) -> Path:
     yref = y1 - (1.73 / vmax) * (y1 - y0)
     for x in range(int(x0), int(x1), 18):
         d.line([(x, yref), (x + 9, yref)], fill=(0x99, 0x99, 0x99), width=2)
-    d.text((x1 - 8, yref - 14), "paper 1.73x", font=font(22), fill=GREY, anchor="rs")
+    # 标签放在 b5 组上方（那里是空的），避开最右侧的 mean 柱
+    d.text((x1 - (x1 - x0) / len(groups) - 6, yref - 16), "paper 1.73x",
+           font=font(22), fill=GREY, anchor="rs")
 
-    group = (x1 - x0) / len(benches)
-    barw = group * 0.16
-    for gi, b in enumerate(benches):
+    group = (x1 - x0) / len(groups)
+    barw = group * 0.18
+    for gi, b in enumerate(groups):
         cx = x0 + group * (gi + 0.5)
-        d.text((cx, y1 + 26), b, font=font(26), fill=INK, anchor="mm")
+        label = "mean" if b == "mean" else b
+        d.text((cx, y1 + 26), label, font=font(26, bold=(b == "mean")), fill=INK, anchor="mm")
         for li, lv in enumerate(LEVELS):
             v = ratios[(b, lv)]
             left = cx - (len(LEVELS) * barw) / 2 + li * barw
             top = y1 - (v / vmax) * (y1 - y0)
             d.rectangle([left + 2, top, left + barw - 2, y1], fill=SHADE[lv])
-            d.text((left + barw / 2, top - 10), f"{v:.2f}", font=font(22, bold=True),
+            d.text((left + barw / 2, top - 10), f"{v:.2f}", font=font(19, bold=True),
                    fill=NAVY, anchor="mb")
 
     # legend
@@ -133,14 +140,15 @@ def runtime(m: dict[tuple[str, str, str], float]) -> Path:
     barw = group * 0.24
     for gi, b in enumerate(benches):
         cx = x0 + group * (gi + 0.5)
-        d.text((cx, y1 + 26), b, font=font(26), fill=INK, anchor="mm")
+        label = "mean" if b == "mean" else b
+        d.text((cx, y1 + 26), label, font=font(26, bold=(b == "mean")), fill=INK, anchor="mm")
         for k, (vals, colour) in enumerate([(asan, (0x2F, 0x6D, 0xB5)),
                                             (wo, (0xD9, 0x82, 0x2B))]):
             v = vals[gi]
             left = cx - barw + k * barw
             top = y1 - (v / vmax) * (y1 - y0)
             d.rectangle([left + 2, top, left + barw - 2, y1], fill=colour)
-            d.text((left + barw / 2, top - 10), f"{v:.2f}", font=font(22, bold=True),
+            d.text((left + barw / 2, top - 10), f"{v:.2f}", font=font(19, bold=True),
                    fill=NAVY, anchor="mb")
 
     lx = x0 + 10
@@ -155,7 +163,48 @@ def runtime(m: dict[tuple[str, str, str], float]) -> Path:
     return path
 
 
+
+
+def memory() -> Path:
+    """Slide-sized chart for the C2 claim: peak-RSS increase per workload."""
+    rows = list(csv.DictReader(open(ROOT / "results" / "summary.csv", encoding="utf-8")))
+    benches = [r["bench"] for r in rows]
+    vals = [float(r["rss_increase"]) for r in rows]
+    mean = sum(vals) / len(vals)
+
+    W2, H2 = 900, 780
+    img = Image.new("RGB", (W2, H2), "white")
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = 120, 80, W2 - 40, H2 - 120
+    vmax = 4.0
+    axis(d, (x0, y0, x1, y1), vmax, 1.0, "peak RSS (x baseline)")
+
+    # 均值线与论文线
+    for val, label, colour in ((mean, f"our mean {mean:.2f}x", (0x1F, 0x4E, 0x8C)),
+                               (3.37, "paper 3.37x (VmPeak)", (0x99, 0x99, 0x99))):
+        y = y1 - (val / vmax) * (y1 - y0)
+        for x in range(int(x0), int(x1), 16):
+            d.line([(x, y), (x + 8, y)], fill=colour, width=2)
+        d.text((x1 - 6, y - 12), label, font=font(19), fill=colour, anchor="rs")
+
+    group = (x1 - x0) / len(benches)
+    barw = group * 0.5
+    for i, b in enumerate(benches):
+        cx = x0 + group * (i + 0.5)
+        v = vals[i]
+        top = y1 - (v / vmax) * (y1 - y0)
+        d.rectangle([cx - barw / 2, top, cx + barw / 2, y1], fill=(0x2F, 0x6D, 0xB5))
+        d.text((cx, top - 10), f"{v:.2f}", font=font(21, bold=True), fill=NAVY, anchor="mb")
+        d.text((cx, y1 + 24), b.replace("_allocs", "").replace("_pointer", "")
+               .replace("_int", "").replace("_float", "").replace("_string", ""),
+               font=font(22), fill=INK, anchor="mm")
+
+    path = OUT / "slide-memory.png"
+    img.save(path)
+    return path
+
+
 if __name__ == "__main__":
     m = means()
-    for p in (optlevel(m), runtime(m)):
+    for p in (optlevel(m), runtime(m), memory()):
         print("wrote", p.relative_to(ROOT))

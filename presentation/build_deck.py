@@ -85,7 +85,7 @@ block(s, LEFT, 1.85, 11.4, 1.1, "Reproducing AddressSanitizer", size=44,
       colour=NAVY, bold=True)
 block(s, LEFT, 3.00, 11.4, 1.0,
       ["A Fast Address Sanity Checker, USENIX ATC 2012",
-       "Five workloads, 270 runs. Does the 73 % figure still hold?"],
+       "Five workloads, 270 runs. Does the 73 % figure still hold on a 2024 machine?"],
       size=19, colour=INK, space=8)
 block(s, LEFT, 5.55, 11.4, 1.0,
       ["Pan Haodong, Zhang Qixun, Li Haisheng, Qi Sihao",
@@ -136,12 +136,11 @@ block(s, LEFT, 5.75, 11.2, 0.9,
       "builds, so the instrumented binaries compute the same answer.",
       size=16, colour=NAVY, line=1.35)
 page(s, 3)
-note(s, "On the left what we could hold fixed. On the right what we could not. "
-        "The compiler is the big one: 2012 LLVM does not build on a modern "
-        "distribution, so the tool itself has changed under us. SPEC is licensed "
-        "and retired, so we wrote five small programs that stress the same "
-        "patterns. And the checksums agree, which is the one reassuring result "
-        "here: the checks did not change the answers.")
+note(s, "Left: what we held fixed. Right: what we could not. The compiler is the big "
+        "one, because 2012 LLVM does not build on a modern distribution, so the "
+        "tool itself changed under us. SPEC is retired, so we wrote five small "
+        "programs for the same patterns. And the checksums agree: the checks did "
+        "not change the answers.")
 
 # ------------------------------------------------------------- 4 the crash
 s = new(prs)
@@ -161,72 +160,79 @@ block(s, LEFT, 5.65, 11.2, 1.2,
       "sessions than inside one.",
       size=16, colour=GREY, line=1.35)
 page(s, 4)
-note(s, "This cost us an evening. Eleven runs out of forty just disappeared, no "
-        "AddressSanitizer message, nothing. It looks exactly like a bug we failed "
-        "to catch. It wasn't: the kernel hands out randomised addresses, and every "
-        "so often one lands where the shadow memory wants to be. Running "
-        "everything under setarch -R fixed it, and we checked forty runs again to "
-        "be sure. Then we took 18 samples per point across four evenings.")
+note(s, "This cost us an evening. Eleven runs out of forty disappeared, no message, "
+        "nothing. It looks exactly like a bug we failed to catch. It wasn't: the "
+        "kernel hands out randomised addresses and one lands on the shadow memory. "
+        "setarch -R fixed it; forty out of forty since. Then 18 samples per point, "
+        "across four evenings.")
 
 # -------------------------------------------------------------- 5 runtime
 s = new(prs)
 block(s, LEFT, 0.95, 11.4, 0.7, "Runtime overhead", size=32, colour=NAVY, bold=True)
 block(s, LEFT, 1.62, 11.4, 0.6,
-      "3.32× across five workloads, 1.55× across the four that behave like programs",
+      "3.32× across five; 1.55× across the other four — b1 excluded",
       size=18, colour=INK)
 picture(s, "slide-runtime.png", LEFT, 2.30, 9.4)
 block(s, 10.60, 2.55, 2.1, 2.2,
-      ["paper 1.73×", "writes only 1.12×", "paper 1.26×"],
-      size=14, colour=GREY, space=8)
+      ["paper 1.73×", "writes only 1.12×", "paper 1.26×",
+       "read-check share 1.38, paper 1.37"],
+      size=13, colour=GREY, space=6)
 page(s, 5)
-note(s, "3.32 across all five. That looks like a failed replication until you look "
-        "at what b1 actually does. b1 calls malloc and free and almost nothing "
-        "else, so the allocator cost has nothing to hide behind. Take it out and "
-        "the other four sit at 1.55, against the paper's 1.73. Writes-only comes "
-        "out at 1.12 against 1.26. Same shape, slightly cheaper.")
+note(s, "Runtime overhead. All five workloads: 3.32. That looks like failure. "
+        "It isn't: b1 only allocates, so its cost is not diluted. Drop it: 1.55 "
+        "against the paper's 1.73. Writes only: 1.12 against 1.26. And the ratio "
+        "between them matches the paper: 1.55 over 1.12 is 1.38, their 1.73 over "
+        "1.26 is 1.37, so the read-check share is unchanged since 2012. "
+        "b1 is a bound, not a replica.")
 
 # ------------------------------------------------------- 6 memory and -O
 s = new(prs)
 block(s, LEFT, 0.95, 11.4, 0.7, "Memory, and optimisation level",
       size=32, colour=NAVY, bold=True)
-picture(s, "slide-optlevel.png", LEFT, 1.55, 10.7)
-block(s, LEFT, 6.35, 11.2, 0.5,
-      "Peak RSS is 2.25×; the paper's 3.37× is VmPeak, a different measure.",
-      size=15, colour=GREY)
+block(s, LEFT, 1.66, 5.0, 0.3, "MEMORY (C2)", size=11.5, colour=GREY, bold=True)
+picture(s, "slide-memory.png", LEFT, 2.02, 4.8)
+block(s, LEFT, 6.26, 5.0, 0.6,
+      "Peak RSS is 2.25x the baseline; the paper's 3.37x is VmPeak, a different measure.",
+      size=12.5, colour=GREY, line=1.25)
+block(s, 6.30, 1.66, 6.2, 0.3, "OPTIMISATION LEVEL (EXTENSION)", size=11.5, colour=BLUE, bold=True)
+picture(s, "slide-optlevel.png", 6.30, 2.02, 6.3)
+block(s, 6.30, 5.02, 6.3, 0.8,
+      "Mean over the four: 1.39 at -O0, 1.54, 1.69, 1.78 at -O3.",
+      size=14.5, colour=NAVY, bold=True, line=1.2)
+block(s, 6.30, 5.62, 6.3, 0.5,
+      "The paper's 1.73x is the -O2 point.",
+      size=13, colour=GREY)
 page(s, 6)
-note(s, "Two things here. Memory comes out at 2.25 on peak resident set. We can't "
-        "compare that to 3.37 directly, because that is a VmPeak figure, and "
-        "VmPeak is useless on a 64-bit build today: the shadow reservation alone "
-        "puts it at twenty terabytes. So this chart is the one knob the paper never "
-        "turns: optimisation level. Four workloads, four levels. The cost climbs "
-        "with optimisation, from 1.44 to 1.99 on b2 and from 1.81 to 2.84 on b4. "
-        "Mean over the four goes 1.39, 1.54, 1.69, 1.78. So the 73 percent is a "
-        "-O2 number, not a constant of the tool. b1 is left out because it sits at "
-        "9 to 12 and would flatten everything else. "
-        "Q&A - why can we not reproduce 3.37x? We measured twenty terabytes, not two "
-        "gigabytes. So we read the 2012 source: compiler-rt release_32 reserves the "
-        "whole shadow range at start-up with two MmapFixedNoReserve calls and mprotects "
-        "the gap, exactly as clang-14 does now. So their VmPeak reading cannot include "
-        "that reservation. We cannot explain why, and we cannot run their toolchain to "
-        "find out. So we report peak RSS, 2.25x, and we do not claim 3.37x. Never say "
-        "their data is wrong; say it cannot be reconciled.")
+note(s, "Memory: 2.25 on peak RSS. Theirs is 3.37 on VmPeak, and the original runtime "
+        "reserved the same shadow range, so that figure cannot include it. On the right, "
+        "the optimisation level: 1.39, 1.54, 1.69, 1.78. So the paper's 1.73x is an "
+        "-O2 number. Q&A, if asked why not 3.37: we measure twenty terabytes "
+        "while the process touches four megabytes, so the field is the shadow "
+        "reservation. The 2012 source reserves the same range, so their number "
+        "cannot include it. We cannot explain why; say it cannot be reconciled.")
 
 # ------------------------------------------------------- 7 what we can't
 s = new(prs)
 block(s, LEFT, 0.95, 11.4, 0.7, "What we can't back up", size=32, colour=NAVY, bold=True)
-block(s, LEFT, 2.05, 11.2, 3.4,
+block(s, LEFT, 1.95, 6.3, 0.35, "WHAT WE WITHDRAW OR BOUND", size=12, colour=BLUE, bold=True)
+block(s, LEFT, 2.45, 6.3, 3.9,
       ["b1's 10.4× is an upper bound on the allocator, not a perlbench replica",
-       "b4's 2.56× is not vectorisation: our sweep shows that loop is never vectorised",
-       "the paper's 32-byte redzone cannot be set any more, the option is clamped",
-       "the deployment claim, and the comparison with Valgrind, are out of reach"],
-      size=18, colour=INK, space=18, line=1.3)
+       "b4's 2.56× is the check on every array access, not a lost optimisation",
+       "the deployment claim and the Valgrind comparison are out of reach"],
+      size=17, colour=INK, space=30, line=1.3)
+block(s, 7.25, 1.95, 5.3, 0.35, "WHAT WE DID NOT TEST", size=12, colour=GREY, bold=True)
+block(s, 7.25, 2.45, 5.3, 3.9,
+      ["scalability: workloads are single-threaded",
+       "compatibility: clang-14, x86-64, WSL2 only",
+       "security: it finds bugs, it does not harden"],
+      size=17, colour=GREY, space=22, line=1.3)
 page(s, 7)
-note(s, "Four things we won't defend. b1 measures the allocator and nothing else. "
-        "For b4 we first blamed vectorisation, and then our own sweep refuted it: "
-        "the loop is scalar in both builds, so nothing was lost. The redzone size "
-        "the paper tunes has been clamped in modern ASan, so we cannot restore 32 "
-        "bytes. And the bug count and the Valgrind numbers we simply cannot "
-        "produce.")
+note(s, "Three things we won't defend. b1 is an allocator bound, not a perlbench "
+        "replica. b4 we first explained as a lost optimisation, and our own sweep "
+        "refuted that. And the deployment claim and the Valgrind comparison are "
+        "out of reach. On the right, what we never tested: single-threaded "
+        "workloads, one compiler, one architecture, and this is a testing tool, "
+        "not a hardening mechanism.")
 
 # --------------------------------------------------------- 8 conclusion
 s = new(prs)
@@ -238,15 +244,19 @@ block(s, LEFT, 3.15, 11.2, 2.4,
        "C2 moved because the metric changed, not because the cost did",
        "the 73 % is what -O2 costs, not what the tool costs"],
       size=18, colour=INK, space=14, line=1.3)
-block(s, LEFT, 5.75, 11.2, 0.9,
-      "If we started again we would run the optimisation sweep in week two, not week five.",
-      size=16, colour=GREY, line=1.35)
+block(s, LEFT, 5.55, 11.4, 1.3,
+      ["For a practitioner: budget about 1.5x at -O2, and expect allocation-heavy code to pay far more.",
+       "The checkN instruction proposed in the paper's section 5.3 has still not shipped."],
+      size=15, colour=NAVY, space=6, line=1.3)
+block(s, LEFT, 6.75, 11.4, 0.35,
+      "If we started again we would run the optimisation sweep in week two.",
+      size=13, colour=GREY)
 page(s, 8)
-note(s, "Partly reproduced is the honest answer. Two claims survive at reduced "
-        "scale, the memory one moved because we changed the metric, and the 73 "
-        "percent turns out to be tied to one compiler setting. The thing we would "
-        "do differently: run the sweep early, because it overturned an "
-        "explanation we had already started to believe.")
+note(s, "Partly reproduced. Two claims survive at reduced scale; the memory one "
+        "moved because the metric changed; and the 73 percent belongs to one "
+        "compiler setting. For a practitioner, budget about 1.5x at -O2, and "
+        "expect allocation-heavy code to pay far more. The checkN instruction "
+        "proposed in 2012 still has not shipped.")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(OUT)
