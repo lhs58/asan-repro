@@ -75,29 +75,26 @@ overlap with the next speaker.
 
 ## Speaker 3 — Li Haisheng · 2:30 – 3:45 · slides 5–6
 
-### Slide 5 · runtime · 45 s · 92 words
+### Slide 5 · runtime · 32 s · 56 words
 
-> This is runtime overhead across five workloads. All five together come out at
-> 3.32, which looks like a failed replication. Then look at b1. It calls malloc
-> and free and does almost nothing else, so the allocator cost has nothing to
-> hide behind. Take it out, and the other four sit at 1.55, against the paper's
-> 1.73. Writes only comes out at 1.12, against 1.26.
->
-> b1 is not wrong. It is a different measurement: an upper bound on the
-> allocator.
+> Runtime overhead. All five workloads: **3.32**. //
+> That looks like failure. It isn't: b1 only allocates, so its cost is not
+> diluted. //
+> Drop it: **1.55** against the paper's 1.73. Writes only: **1.12** against 1.26. //
+> And the ratio matches: 1.55 over 1.12 is 1.38, their 1.73 over 1.26 is 1.37, so the
+> read-check share is unchanged since 2012. //
+> b1 is a bound, not a replica.
 
-*中文：先给"失败"的数字，再拆掉 b1。这叫先承认再解释，比直接给 1.55 可信。*
+*中文：先给 3.32 认账，再拆 b1。两组对比连着报。最后一句防"你挑数据"。*
 
-### Slide 6 · memory and O level · 30 s · 66 words
+### Slide 6 · memory and O level · 24 s · 41 words
 
-> Memory is 2.25 times on peak resident set. That cannot go next to 3.37
-> directly: theirs is a VmPeak figure, and VmPeak is useless now, because the
-> shadow reservation alone reports twenty terabytes.
->
-> The chart is the parameter the paper never changes, the optimisation level.
-> The mean goes 1.39, 1.54, 1.69, 1.78. So 73 percent belongs to O2.
+> Memory: **2.25** on peak RSS. Theirs is 3.37 on VmPeak, and the original runtime
+> reserved the same shadow range, so that figure cannot include it. //
+> This chart is optimisation level: **1.39, 1.54, 1.69, 1.78**. //
+> So the paper's 1.73× is an **-O2** number.
 
-*中文：内存这块只说"口径不同"就够，不要辩解。右图是你的 extension，四个数字念清楚。*
+*中文：内存先说 2.25，再说"他们那个数不可能包含预留"——一句话点出 2012 也整块预留。不展开，等问答。*
 
 **Handover:** "Sihao will close."
 
@@ -105,27 +102,22 @@ overlap with the next speaker.
 
 ## Speaker 4 — Qi Sihao · 3:45 – 5:00 · slides 7–8
 
-### Slide 7 · what we can't back up · 45 s · 79 words
+### Slide 7 · what we can't back up · 40 s · 72 words
 
-> Four things we will not defend. b1's 10.4 is an allocator bound, not a
-> perlbench replica. For b4 we first blamed vectorisation, and then our own
-> sweep refuted it: that loop is scalar in both builds, so nothing was lost.
-> The 32-byte redzone the paper tunes has been clamped in modern ASan, so we
-> cannot restore it. And the deployment claim, and the Valgrind numbers, are out
-> of reach.
->
-> All four are in our deviation table with the evidence.
+> Four things we won't defend: b1 is an allocator bound, not a perlbench replica;
+> b4's cost is not vectorisation, our sweep refuted that; the 32-byte redzone is
+> clamped; the deployment claim and the Valgrind comparison are out of reach. //
+> On the right, what we never tested: single-threaded workloads, one compiler, one
+> architecture, and this is a testing tool, not a hardening mechanism.
 
 *中文：主动撤回自己的解释（b4），这是最容易得分的段落，别含糊。*
 
 ### Slide 8 · conclusion · 30 s · 58 words
 
-> So: partly reproduced. Two claims hold at reduced scale once the allocation
-> loop is set aside. The memory claim moved because we changed the metric, not
-> because the cost did. And 73 percent is what O2 costs, not what the tool
-> costs.
->
-> If we started again, we would run the optimisation sweep in week two.
+> Partly reproduced. Two claims survive at reduced scale; the memory one moved
+> because the metric changed; and the 73 percent belongs to one compiler setting. //
+> For a practitioner, budget about 1.5x at -O2, and expect allocation-heavy code to
+> pay far more. The checkN instruction proposed in 2012 still has not shipped. //
 > Thank you. Questions?
 
 *中文："partly reproduced" 要说得干脆。最后一句是自我批评，不是格言。*
@@ -175,7 +167,7 @@ else jumps in.
 |---|---|---|
 | Why not SPEC CPU2006? | Pan | It is licensed and retired, so we cannot run it. We wrote five programs that stress the same access patterns, and the course brief allows reduced scale if it is stated. (D2) |
 | Why is b1 ten times when the paper says 2.6? | Li | b1 does malloc and free and nothing else, so the allocator cost is not amortised. It is a bound on allocator overhead, not a replication of perlbench. (D15) |
-| Why does VmPeak read twenty terabytes? | Qi | ASan reserves one eighth of the address space as shadow at start-up, and that mapping counts in VmSize even when no page is touched. Peak RSS is the comparable number. (D13) |
+| Why does VmPeak read twenty terabytes? | Li | We measure twenty terabytes while the process touches four megabytes, so the field is the shadow reservation. The 2012 source reserves the same range at start-up, so the paper's 2 GB cannot include it. (D13) |
 | Do the numbers survive a re-run? | Zhang | Between-session drift is smaller than within-session noise, so pooling four sessions is safe. The exception is b2_pointer, at 27 percent spread, which we report without drawing a conclusion. (D19, report §4.5) |
 | Does your result support the paper? | Li | C1 and C3 do, at reduced scale: 1.55 against 1.73, and 1.12 against 1.26. C2 we cannot compare, because the metric changed. |
 | Why is b1 missing from the optimisation chart? | Li | At nine to twelve times it would flatten the other four, so the chart shows b2 to b5 and says so in the corner. The full numbers are in D20. |
