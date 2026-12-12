@@ -426,10 +426,10 @@ message carries the member's student ID.
 
 | Member | Student ID | GitHub | Contribution |
 |---|---|---|---|
-| Li Haisheng | 1240009615 | @lhs58 | Repository scaffold, pinned toolchain and `Makefile`, all five benchmark programs and the bug-detection check, the measurement pipeline (`run.sh`, `summarize.py`, `variance.py`), all four measurement sessions, `claims.md`/`deviations.md`/`plan.md`, integration and release |
+| Li Haisheng | 1240009615 | @lhs58 | Repository scaffold, pinned toolchain and `Makefile`, all five benchmark programs and the bug-detection check, the measurement pipeline (`run.sh`, `summarize.py`, `variance.py`), all four measurement sessions, `claims.md`/`deviations.md`/`plan.md`, the presentation artefacts (8-slide deck, four speaker scripts, Q&A preparation), this report's Introduction and figure/table numbering, the PDF build script, integration and release |
 | Pan Haodong | 1240010383 | @Jeff-feng-dot | Week-5 extension (`-O` sweep: `extension_opt.sh`, `summarize_opt.py`, summary), PNG/PDF figure backend, Fig. 3, presentation outline, AI-usage log, D20 |
 | Qi Sihao | 1240012742 | @QISIHAO | `scripts/figures.py` and the `make figures` target, Figs. 1–2 rendering and the README's figure documentation |
-| Zhang Qixun | 1240006904 | @zhangqixun6904 | Week 6: documentation consistency pass (the `n = 13 → 18` correction, the refuted de-vectorisation note in the README), this report and both required statements |
+| Zhang Qixun | 1240006904 | @zhangqixun6904 | Week 6: documentation consistency pass (the `n = 13 → 18` correction, the refuted de-vectorisation note in the README), the first draft of this report and both required statements, and the first 12-slide deck, later replaced by the 8-slide version kept for the talk |
 
 Corrections made during the consistency pass are recorded in the commit that made them; notably an
 earlier `n = 13` figure (from mis-adding 3 + 5 + 5 + 5) was corrected to **n = 18** throughout, and
@@ -447,7 +447,15 @@ AI assistants were used in this project, and this section says where, because th
    PNG/PDF backend, the presentation outline and deviation D20 were written by an AI assistant at
    Pan Haodong's direction; the decision thresholds and the change of verdict on hypothesis (b) were
    also made by the assistant. All of it is logged verbatim in [`ai-log.md`](ai-log.md).
-4. **This report** — the first draft of `docs/report.md`, the README's contribution and AI sections,
+4. **The presentation materials** — the 8-slide deck (`presentation/build_deck.py`), the
+   projector-sized figures (`presentation/make_slide_figures.py`), the speaker scripts and the Q&A
+   preparation were drafted by an AI assistant with Li Haisheng. The slide layout, the choice of
+   what to cut for a five-minute talk, and every number quoted on a slide were reviewed against the
+   committed results.
+5. **This report's revision** — the Introduction section, the figure and table numbering, and
+   `docs/build_report_pdf.py` were added by an AI assistant in the same session. No result was
+   changed in that pass.
+6. **This report** — the first draft of `docs/report.md`, the README's contribution and AI sections,
    and the contribution-file updates were drafted by an AI assistant in Zhang Qixun's session on
    2026-11-25. Every number in it was taken from the committed files in `results/` (and re-checked
    against `results/raw/` row counts), not invented; the prose was written from the group's
