@@ -199,10 +199,10 @@ The split below matches the commits: each member's weekly commit carries their s
 
 | Member | Student ID | GitHub | Contribution |
 |---|---|---|---|
-| Li Haisheng | 1240009615 | @lhs58 | Repository scaffold, pinned toolchain and `Makefile`, all five benchmark programs and the bug-detection check, the measurement pipeline (`run.sh`, `summarize.py`, `variance.py`), all four measurement sessions, `claims.md`/`deviations.md`/`plan.md`, the presentation artefacts (8-slide deck, speaker scripts, Q&A preparation), the report's Introduction and numbering pass, the PDF build script, integration and release |
-| Pan Haodong | 1240010383 | @Jeff-feng-dot | Week-5 extension (`-O` sweep: `extension_opt.sh`, `summarize_opt.py`, summary), PNG/PDF figure backend, Fig. 3, presentation outline, AI-usage log, D20 |
-| Qi Sihao | 1240012742 | @QISIHAO | `scripts/figures.py` and the `make figures` target, Figs. 1–2 rendering and the README's figure documentation |
-| Zhang Qixun | 1240006904 | @zhangqixun6904 | Week 6: documentation consistency pass (the `n = 13 → 18` correction, the refuted de-vectorisation note in `summarize.py` and the generated summary), `docs/report.md` and both required statements, the first 12-slide deck (`presentation/slides.pptx`) with speaker notes for slides 3–4, later replaced by the 8-slide version |
+| Li Haisheng | 1240009615 | @lhs58 | Measurement harness and integration: pinned toolchain and `Makefile`, the five benchmarks with the bug-detection check, the pipeline (`run.sh`, `summarize.py`, `variance.py`), all four measurement sessions, the presentation artefacts (8-slide deck, speaker scripts, Q&A preparation), and this report's Introduction, numbering pass and PDF build |
+| Pan Haodong | 1240010383 | @Jeff-feng-dot | Extension and figure backend: the week-5 `-O` sweep (`extension_opt.sh`, `summarize_opt.py`), the PNG/PDF figure backend, Fig. 3, the presentation outline, the AI-usage log and deviation D20 |
+| Qi Sihao | 1240012742 | @QISIHAO | Figure generation: `scripts/figures.py` and the `make figures` target, Figs. 1–2, and the README's figure documentation |
+| Zhang Qixun | 1240006904 | @zhangqixun6904 | Documentation consistency: the `n = 13 → 18` correction, the refuted de-vectorisation note, the first draft of this report with both required statements, and the first 12-slide deck (later replaced by the 8-slide version) |
 
 ## 10. AI usage statement
 
